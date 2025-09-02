@@ -1,0 +1,7 @@
+package com.hms.doctor.service;
+
+import com.hms.doctor.dto.DoctorResponseDto;
+
+public interface DoctorService {
+    DoctorResponseDto createOrUpdateProfile(String email, String role, String name, String specialty);
+}

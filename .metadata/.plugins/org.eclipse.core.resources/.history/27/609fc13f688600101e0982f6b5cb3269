@@ -1,0 +1,53 @@
+# ===============================
+# Application
+# ===============================
+spring.application.name=API-GATEWAY
+server.port=8765
+spring.config.import=optional:configserver:http://localhost:8088
+
+# ===============================
+# Eureka Client Configuration
+# ===============================
+eureka.instance.prefer-ip-address=true
+# Remove hostname to avoid conflicts with IP
+# eureka.instance.hostname=localhost
+eureka.client.fetch-registry=true
+eureka.client.register-with-eureka=true
+eureka.client.service-url.defaultZone=http://localhost:8761/eureka/
+
+# Heartbeat and lease settings to avoid eviction
+eureka.instance.lease-renewal-interval-in-seconds=10
+eureka.instance.lease-expiration-duration-in-seconds=30
+eureka.client.registry-fetch-interval-seconds=10
+
+# ===============================
+# Spring Cloud Gateway Discovery
+# ===============================
+spring.cloud.gateway.discovery.locator.enabled=false
+spring.cloud.gateway.discovery.locator.lower-case-service-id=true
+
+# ===============================
+# Actuator Configuration
+# ===============================
+management.endpoints.web.exposure.include=health,info
+management.endpoint.health.show-details=always
+
+# ===============================
+# JWT Configuration
+# ===============================
+jwt.secret=26c4cbf903245338881de345222de9e59082fbfd9fd4dd1b198dd734a53d89d0
+
+# ===============================
+# Spring Cloud Gateway Routes
+# ===============================
+spring.cloud.gateway.routes[0].id=userauth-service-route
+spring.cloud.gateway.routes[0].uri=lb://AUTH-SERVICE
+spring.cloud.gateway.routes[0].predicates[0]=Path=/api/auth/**
+
+spring.cloud.gateway.routes[1].id=patient-service-route
+spring.cloud.gateway.routes[1].uri=lb://PATIENT-SERVICE
+spring.cloud.gateway.routes[1].predicates[0]=Path=/api/patients/**
+spring.cloud.gateway.routes[1].filters[0].name=JwtAuthentication
+spring.cloud.gateway.routes[1].filters[0].args.requiredRole=PATIENT
+logging.level.com.netflix.discovery=DEBUG
+logging.level.org.springframework.cloud.netflix.eureka=DEBUG

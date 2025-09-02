@@ -1,0 +1,41 @@
+package com.hms.gateway.config;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cloud.gateway.route.RouteLocator;
+import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import com.hms.gateway.filter.JwtAuthenticationFilter;
+
+@Configuration
+public class GatewayConfig {
+
+    @Autowired
+    private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    @Bean
+    public RouteLocator routes(RouteLocatorBuilder builder) {
+        return builder.routes()
+                // ✅ Patient service route - requires authentication (roles: ADMIN, PATIENT, DOCTOR)
+                .route("patient-service-route", r -> r.path("/api/patients/**")
+                        .filters(f -> {
+                            JwtAuthenticationFilter.Config config = new JwtAuthenticationFilter.Config();
+                            config.setRequiredRoles(List.of("ADMIN", "PATIENT", "DOCTOR"));
+                            return f.filter(jwtAuthenticationFilter.apply(config));
+                        })
+                        .uri("lb://PATIENT-SERVICE"))
+
+                // ✅ Doctor service route - requires authentication (roles: ADMIN, DOCTOR, PATIENT)
+                .route("doctor-service-route", r -> r.path("/api/doctors/**")
+                        .filters(f -> {
+                            JwtAuthenticationFilter.Config config = new JwtAuthenticationFilter.Config();
+                            config.setRequiredRoles(List.of("ADMIN", "DOCTOR", "PATIENT"));
+                            return f.filter(jwtAuthenticationFilter.apply(config));
+                        })
+                        .uri("lb://DOCTOR-SERVICE"))
+                .build();
+    }
+}

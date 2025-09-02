@@ -1,0 +1,16 @@
+package com.hms.appointment.service;
+
+import com.hms.appointment.dto.AppointmentRequestDto;
+import com.hms.appointment.dto.AppointmentResponseDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import java.util.Optional;
+
+public interface AppointmentService {
+    AppointmentResponseDto createAppointment(AppointmentRequestDto requestDto);
+    AppointmentResponseDto updateAppointment(Long id, AppointmentRequestDto requestDto);
+    Optional<AppointmentResponseDto> getAppointment(Long id);
+    Page<AppointmentResponseDto> getAllAppointments(Pageable pageable);
+    void deleteAppointment(Long id);
+}

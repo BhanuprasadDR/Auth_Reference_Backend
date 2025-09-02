@@ -1,0 +1,29 @@
+spring.application.name=API-GateWay
+
+server.port=8765
+ 
+spring.cloud.config.enabled=false
+
+ 
+ 
+eureka.instance.prefer-ip-address=true
+eureka.instance.hostname=localhost
+# Explicitly disable the discovery locator to prevent conflicts with manual routes.
+# Manual routes offer better control and are generally preferred.
+spring.cloud.gateway.server.webflux.discovery.locator.enabled=false
+spring.cloud.gateway.server.webflux.discovery.locator.lower-case-service-id=true
+ 
+# Eureka client configuration
+eureka.client.fetch-registry=true
+eureka.client.register-with-eureka=true
+eureka.client.service-url.defaultZone=http://localhost:8761/eureka/
+ 
+jwt.secret=26c4cbf903245338881de345222de9e59082fbfd9fd4dd1b198dd734a53d89d0
+spring.cloud.gateway.routes[0].id=userauth-service-route
+spring.cloud.gateway.routes[0].uri=lb://AUTH-SERVICE
+spring.cloud.gateway.routes[0].predicates[0]=Path=/api/auth/**
+spring.cloud.gateway.routes[1].id=patient-service-route
+spring.cloud.gateway.routes[1].uri=lb://PATIENT-SERVICE
+spring.cloud.gateway.routes[1].predicates[0]=Path=/api/patients/**
+spring.cloud.gateway.routes[1].filters[0].name=JwtAuthentication
+spring.cloud.gateway.routes[1].filters[0].args.requiredRole=PATIENT

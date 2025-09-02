@@ -1,0 +1,133 @@
+package com.hms.gateway.filter;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.cloud.gateway.filter.GatewayFilter;
+import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.http.server.reactive.ServerHttpResponse;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+
+import com.hms.gateway.utils.JwtUtil;
+
+import reactor.core.publisher.Mono;
+
+@Component("JwtAuthentication") // Match the filter name in YAML
+public class JwtAuthenticationFilter extends AbstractGatewayFilterFactory<JwtAuthenticationFilter.Config> {
+
+    private static final Logger logger = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
+    private final JwtUtil jwtUtil;
+
+    public JwtAuthenticationFilter(JwtUtil jwtUtil) {
+        super(Config.class);
+        this.jwtUtil = jwtUtil;
+    }
+
+    @Override
+    public GatewayFilter apply(Config config) {
+        return (exchange, chain) -> {
+            ServerHttpRequest request = exchange.getRequest();
+            String path = request.getURI().getPath();
+
+            // Skip authentication for auth endpoints
+            if (path.contains("/api/auth/")) {
+                logger.debug("Skipping authentication for auth endpoint: {}", path);
+                return chain.filter(exchange);
+            }
+
+            logger.debug("Processing request for path: {}", path);
+
+            // Check Authorization header
+            String authHeader = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                logger.warn("No or invalid Authorization header found");
+                return onError(exchange, "No or invalid Authorization header", HttpStatus.UNAUTHORIZED);
+            }
+
+            String token = authHeader.substring(7);
+            logger.debug("Extracted token: {}", token.substring(0, Math.min(token.length(), 20)) + "...");
+
+            // Validate JWT token with error handling
+            try {
+                if (!jwtUtil.validateToken(token)) {
+                    logger.warn("Invalid or expired token");
+                    return onError(exchange, "Invalid or expired JWT token", HttpStatus.UNAUTHORIZED);
+                }
+            } catch (Exception e) {
+                logger.error("Token validation failed: {}", e.getMessage(), e);
+                return onError(exchange, "Token validation error", HttpStatus.UNAUTHORIZED);
+            }
+
+            // Extract role
+            String userRole = jwtUtil.extractRole(token);
+            if (userRole == null) {
+                logger.warn("No role found in token");
+                return onError(exchange, "No role found in token", HttpStatus.FORBIDDEN);
+            }
+            logger.debug("User role extracted from token: {}", userRole);
+
+            // Check role-based access if required
+            if (config.isRequiresRole()) {
+                if (config.getRequiredRole() == null) {
+                    logger.warn("No required role configured");
+                    return onError(exchange, "No required role configured", HttpStatus.INTERNAL_SERVER_ERROR);
+                }
+                if (!isAuthorized(userRole, config.getRequiredRole())) {
+                    logger.warn("User role {} not authorized for required role {}", userRole, config.getRequiredRole());
+                    return onError(exchange, "Insufficient permissions", HttpStatus.FORBIDDEN);
+                }
+                logger.debug("Authorization successful for role: {}", userRole);
+            }
+
+            // Add user info to headers for downstream services
+            ServerHttpRequest modifiedRequest = request.mutate()
+                    .header("X-Auth-User-Email", jwtUtil.extractUsername(token))
+                    .header("X-Auth-User-Role", userRole)
+                    .build();
+
+            return chain.filter(exchange.mutate().request(modifiedRequest).build());
+        };
+    }
+
+    private boolean isAuthorized(String userRole, String requiredRole) {
+        if ("ADMIN".equals(userRole)) {
+            return true;
+        }
+        return requiredRole != null && requiredRole.equals(userRole);
+    }
+
+    private Mono<Void> onError(ServerWebExchange exchange, String message, HttpStatus status) {
+        ServerHttpResponse response = exchange.getResponse();
+        logger.error("Error response: {} - Status: {}", message, status);
+        response.setStatusCode(status);
+        return response.setComplete();
+    }
+
+    public static class Config {
+        private boolean requiresRole = false;
+        private String requiredRole;
+
+        public Config() {
+        }
+
+        public boolean isRequiresRole() {
+            return requiresRole;
+        }
+
+        public void setRequiresRole(boolean requiresRole) {
+            this.requiresRole = requiresRole;
+        }
+
+        public String getRequiredRole() {
+            return requiredRole;
+        }
+
+        public void setRequiredRole(String requiredRole) {
+            this.requiredRole = requiredRole;
+            this.requiresRole = (requiredRole != null && !requiredRole.isEmpty());
+        }
+    }
+}

@@ -1,0 +1,30 @@
+package com.hms.doctor.controller;
+
+
+
+import com.hms.doctor.dto.DoctorRequestDto;
+import com.hms.doctor.dto.DoctorResponseDto;
+import com.hms.doctor.dto.LoginRequestDto;
+import com.hms.doctor.dto.LoginResponseDto;
+import com.hms.doctor.service.DoctorService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/doctors")
+public class DoctorController {
+
+    @Autowired
+    private DoctorService doctorService;
+
+    @PostMapping("/register")
+    public ResponseEntity<DoctorResponseDto> register(@Valid @RequestBody DoctorRequestDto dto) {
+        return ResponseEntity.ok(doctorService.registerDoctor(dto));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponseDto> login(@Valid @RequestBody LoginRequestDto dto) {
+        return ResponseEntity.ok(doctorService.login(dto));
+    }
+}

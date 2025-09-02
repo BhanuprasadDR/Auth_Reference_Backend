@@ -1,0 +1,5 @@
+package com.hms.billing.dto;
+
+public class BillResponse {
+
+}

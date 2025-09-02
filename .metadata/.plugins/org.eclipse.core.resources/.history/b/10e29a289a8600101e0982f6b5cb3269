@@ -1,0 +1,23 @@
+package com.hms.doctor.controller;
+
+import com.hms.doctor.dto.DoctorResponseDto;
+import com.hms.doctor.dto.ProfileDto;
+import com.hms.doctor.service.DoctorService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/doctors")
+public class DoctorController {
+
+    @Autowired
+    private DoctorService doctorService;
+
+    @PostMapping("/profile")
+    public ResponseEntity<DoctorResponseDto> createProfile(@RequestBody ProfileDto dto,
+                                                           @RequestHeader("X-Auth-User-Email") String email,
+                                                           @RequestHeader("X-Auth-User-Role") String role) {
+        return ResponseEntity.ok(doctorService.createOrUpdateProfile(email, role, dto.getName(), dto.getSpecialty()));
+    }
+}

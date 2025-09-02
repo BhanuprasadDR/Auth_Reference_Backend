@@ -1,0 +1,5 @@
+package com.hms.billing.service;
+
+public interface BillingService {
+
+}

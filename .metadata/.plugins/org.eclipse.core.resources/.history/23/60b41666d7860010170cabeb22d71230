@@ -1,0 +1,5 @@
+package com.hms.billing.event;
+
+public class BillingEvent {
+
+}

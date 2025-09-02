@@ -1,0 +1,19 @@
+package com.hms.appointment.client;
+
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+
+import java.util.Map;
+
+@FeignClient(name = "doctor-service") // Rely on Eureka for service discovery
+public interface DoctorClient {
+    @GetMapping("/api/medical-records")
+    ResponseEntity<Map> getMedicalRecords(Pageable pageable); // Returns paginated medical records
+
+    // Placeholder for future direct doctor validation
+    // @GetMapping("/api/doctors/{id}")
+    // ResponseEntity<DoctorResponseDto> validateDoctor(@PathVariable("id") Long id);
+}

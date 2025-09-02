@@ -1,0 +1,11 @@
+package com.hms.doctor.service;
+
+import com.hms.doctor.dto.DoctorRequestDto;
+import com.hms.doctor.dto.DoctorResponseDto;
+import com.hms.doctor.dto.LoginRequestDto;
+import com.hms.doctor.dto.LoginResponseDto;
+
+public interface DoctorService {
+    DoctorResponseDto registerDoctor(DoctorRequestDto dto);
+    LoginResponseDto login(LoginRequestDto dto);
+}

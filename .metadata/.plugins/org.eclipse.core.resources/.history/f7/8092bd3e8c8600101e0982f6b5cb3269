@@ -1,0 +1,105 @@
+package com.hms.gateway.utils;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import javax.crypto.SecretKey;
+import java.util.Date;
+import java.util.List;
+import java.util.function.Function;
+
+@Component
+public class JwtUtil {
+
+    @Value("${jwt.secret}")
+    private String jwtSecret;
+
+    /**
+     * Convert Base64-encoded secret to SecretKey
+     */
+    private SecretKey getSigningKey() {
+        byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
+        return Keys.hmacShaKeyFor(keyBytes);
+    }
+
+    /**
+     * Extract all claims from JWT
+     */
+    public Claims extractAllClaims(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(getSigningKey())  // Set signing key
+                .build()                         // Build parser
+                .parseClaimsJws(token)           // Validate signature
+                .getBody();                      // Extract claims
+    }
+
+    /**
+     * Extract specific claim
+     */
+    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
+        final Claims claims = extractAllClaims(token);
+        return claimsResolver.apply(claims);
+    }
+
+    /**
+     * Extract username (subject) from token
+     */
+    public String extractUsername(String token) {
+        return extractClaim(token, Claims::getSubject);
+    }
+
+    /**
+     * Extract a single role (fallback to userRole or role)
+     */
+    public String extractRole(String token) {
+        Claims claims = extractAllClaims(token);
+        if (claims.get("userRole") != null) return claims.get("userRole", String.class);
+        if (claims.get("role") != null) return claims.get("role", String.class);
+        return null;
+    }
+
+    /**
+     * Extract multiple roles from token (from "roles" claim)
+     */
+    public List<String> extractRoles(String token) {
+        Claims claims = extractAllClaims(token);
+        if (claims.get("roles") != null) {
+            return claims.get("roles", List.class);
+        }
+        // fallback to single role
+        String role = extractRole(token);
+        return role != null ? List.of(role) : List.of();
+    }
+
+    /**
+     * Extract expiration date
+     */
+    public Date extractExpiration(String token) {
+        return extractClaim(token, Claims::getExpiration);
+    }
+
+    /**
+     * Check if token is expired
+     */
+    public boolean isTokenExpired(String token) {
+        return extractExpiration(token).before(new Date());
+    }
+
+    /**
+     * Validate JWT: signature + expiration
+     */
+    public boolean validateToken(String token) {
+        try {
+            extractAllClaims(token); // signature validated automatically
+            return !isTokenExpired(token);
+        } catch (Exception e) {
+            // token is invalid or tampered
+            System.out.println("JWT validation error: " + e.getMessage());
+            return false;
+        }
+    }
+}

@@ -1,0 +1,5 @@
+package com.hms.billing.config;
+
+public class KafkaProducerConfig {
+
+}

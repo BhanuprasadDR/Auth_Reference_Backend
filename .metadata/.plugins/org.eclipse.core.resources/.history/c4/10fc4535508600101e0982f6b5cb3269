@@ -1,0 +1,5 @@
+package com.hms.gateway.controller;
+
+public class DebugController {
+
+}

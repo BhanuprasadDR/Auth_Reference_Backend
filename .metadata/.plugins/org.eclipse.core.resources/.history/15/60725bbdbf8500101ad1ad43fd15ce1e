@@ -1,0 +1,36 @@
+package com.hms.patient.entity;
+
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Patient {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String name;
+
+    private String address;
+
+    private LocalDate dob;
+
+    private Double weight;
+
+    private Double height;
+
+    @ElementCollection
+    @Column(name = "medical_record_id")
+    private List<Long> medicalRecordIds; // References to MedicalRecord IDs in MongoDB
+}

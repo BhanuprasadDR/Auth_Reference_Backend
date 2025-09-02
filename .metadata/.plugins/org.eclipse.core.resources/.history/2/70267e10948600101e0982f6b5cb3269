@@ -1,0 +1,5 @@
+package com.hms.doctor.dto;
+
+public class LoginRequestDto {
+
+}

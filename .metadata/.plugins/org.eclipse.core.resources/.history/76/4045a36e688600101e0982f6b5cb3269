@@ -1,0 +1,27 @@
+spring.application.name=API-GATEWAY
+server.port=8765
+
+# Eureka
+eureka.instance.prefer-ip-address=true
+eureka.instance.ip-address=127.0.0.1
+eureka.client.service-url.defaultZone=http://127.0.0.1:8761/eureka/
+eureka.instance.lease-renewal-interval-in-seconds=10
+eureka.instance.lease-expiration-duration-in-seconds=30
+
+# Management endpoints
+management.server.port=8765
+management.endpoints.web.exposure.include=health,info
+management.endpoint.health.show-details=always
+
+# Routes
+spring.cloud.gateway.routes[0].id=userauth-service-route
+spring.cloud.gateway.routes[0].uri=lb://AUTH-SERVICE
+spring.cloud.gateway.routes[0].predicates[0]=Path=/api/auth/**
+
+spring.cloud.gateway.routes[1].id=patient-service-route
+spring.cloud.gateway.routes[1].uri=lb://PATIENT-SERVICE
+spring.cloud.gateway.routes[1].predicates[0]=Path=/api/patients/**
+spring.cloud.gateway.routes[1].filters[0].name=JwtAuthentication
+spring.cloud.gateway.routes[1].filters[0].args.requiredRole=PATIENT
+
+jwt.secret=26c4cbf903245338881de345222de9e59082fbfd9fd4dd1b198dd734a53d89d0

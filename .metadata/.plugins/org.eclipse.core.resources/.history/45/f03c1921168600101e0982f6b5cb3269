@@ -1,0 +1,5 @@
+package com.hms.doctor.config;
+
+public class AppConfig {
+
+}

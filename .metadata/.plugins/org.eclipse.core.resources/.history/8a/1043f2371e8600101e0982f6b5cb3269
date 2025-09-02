@@ -1,0 +1,5 @@
+package com.hms.appointment.repository;
+
+public interface AppointmentRepository {
+
+}

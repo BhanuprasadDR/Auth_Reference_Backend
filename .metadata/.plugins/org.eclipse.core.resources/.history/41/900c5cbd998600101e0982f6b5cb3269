@@ -1,0 +1,14 @@
+package com.hms.doctor.dto;
+
+import lombok.Data;
+
+import java.util.List;
+
+
+
+@Data
+public class AvailabilityDto {
+    private String day;
+    private String startTime;
+    private String endTime;
+}

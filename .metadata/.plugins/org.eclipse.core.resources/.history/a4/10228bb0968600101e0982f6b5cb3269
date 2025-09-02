@@ -1,0 +1,55 @@
+package com.hms.doctor.service.impl;
+
+import com.hms.doctor.dto.DoctorRequestDto;
+import com.hms.doctor.dto.DoctorResponseDto;
+import com.hms.doctor.dto.LoginRequestDto;
+import com.hms.doctor.dto.LoginResponseDto;
+import com.hms.doctor.entity.Doctor;
+import com.hms.doctor.repository.DoctorRepository;
+import com.hms.doctor.service.DoctorService;
+import com.hms.doctor.util.JwtUtil;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+@Service
+public class DoctorServiceImpl implements DoctorService {
+
+    @Autowired
+    private DoctorRepository doctorRepository;
+
+    @Autowired
+    private ModelMapper modelMapper;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    @Override
+    public DoctorResponseDto registerDoctor(DoctorRequestDto dto) {
+        if (doctorRepository.findByEmail(dto.getEmail()).isPresent()) {
+            throw new RuntimeException("Email already exists");
+        }
+        Doctor doctor = modelMapper.map(dto, Doctor.class);
+        doctor.setPassword(passwordEncoder.encode(dto.getPassword()));
+        doctor.setRole("DOCTOR");
+        Doctor saved = doctorRepository.save(doctor);
+        return modelMapper.map(saved, DoctorResponseDto.class);
+    }
+
+    @Override
+    public LoginResponseDto login(LoginRequestDto dto) {
+        Doctor doctor = doctorRepository.findByEmail(dto.getEmail())
+                .orElseThrow(() -> new RuntimeException("Invalid credentials"));
+        if (!passwordEncoder.matches(dto.getPassword(), doctor.getPassword())) {
+            throw new RuntimeException("Invalid credentials");
+        }
+        String token = jwtUtil.generateToken(doctor.getEmail(), doctor.getRole());
+        LoginResponseDto response = new LoginResponseDto();
+        response.setToken(token);
+        return response;
+    }
+}

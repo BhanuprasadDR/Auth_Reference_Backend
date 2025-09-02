@@ -1,0 +1,41 @@
+package com.hms.doctor.service.impl;
+
+import com.hms.doctor.dto.DoctorResponseDto;
+import com.hms.doctor.entity.Doctor;
+import com.hms.doctor.repository.DoctorRepository;
+import com.hms.doctor.service.DoctorService;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.Optional;
+
+@Service
+public class DoctorServiceImpl implements DoctorService {
+
+    @Autowired
+    private DoctorRepository doctorRepository;
+
+    @Autowired
+    private ModelMapper modelMapper;
+
+    @Override
+    public DoctorResponseDto createOrUpdateProfile(String email, String role, String name, String specialty) {
+        if (!"DOCTOR".equals(role)) {
+            throw new RuntimeException("Unauthorized: Only DOCTOR role can create or update profile");
+        }
+
+        Optional<Doctor> opt = doctorRepository.findByEmail(email);
+        Doctor doctor;
+        if (opt.isPresent()) {
+            doctor = opt.get();
+        } else {
+            doctor = new Doctor();
+            doctor.setEmail(email);
+        }
+        doctor.setName(name);
+        doctor.setSpecialty(specialty);
+        Doctor saved = doctorRepository.save(doctor);
+        return modelMapper.map(saved, DoctorResponseDto.class);
+    }
+}

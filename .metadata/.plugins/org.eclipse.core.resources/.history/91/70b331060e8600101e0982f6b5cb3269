@@ -1,0 +1,5 @@
+package com.hms.doctor.entity;
+
+public class Medicine {
+
+}

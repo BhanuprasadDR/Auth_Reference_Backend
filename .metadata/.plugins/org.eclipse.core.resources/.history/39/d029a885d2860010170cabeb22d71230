@@ -1,0 +1,5 @@
+package com.hms.appointment.config;
+
+public class KafkaProducerConfig {
+
+}

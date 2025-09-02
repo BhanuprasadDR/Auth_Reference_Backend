@@ -1,0 +1,23 @@
+package com.hms.doctor.dto;
+
+
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+
+@Data
+public class DoctorRequestDto {
+    @NotNull(message = "Name is required")
+    private String name;
+
+    @Email(message = "Invalid email")
+    @NotNull(message = "Email is required")
+    private String email;
+
+    @NotNull(message = "Password is required")
+    private String password;
+
+    @NotNull(message = "Specialty is required")
+    private String specialty;
+}

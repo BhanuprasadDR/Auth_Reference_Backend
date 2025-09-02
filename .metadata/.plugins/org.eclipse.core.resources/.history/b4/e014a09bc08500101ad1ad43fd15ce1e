@@ -1,0 +1,5 @@
+package com.hms.patient.controller;
+
+public class PatientController {
+
+}

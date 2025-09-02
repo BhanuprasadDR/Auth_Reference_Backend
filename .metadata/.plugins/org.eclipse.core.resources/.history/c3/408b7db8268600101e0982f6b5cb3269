@@ -1,0 +1,89 @@
+package com.hms.appointment.service.impl;
+
+
+import com.hms.appointment.dto.AppointmentRequestDto;
+import com.hms.appointment.dto.AppointmentResponseDto;
+import com.hms.appointment.entity.Appointment;
+import com.hms.appointment.repository.AppointmentRepository;
+import com.hms.appointment.service.AppointmentService;
+import org.modelmapper.ModelMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.Optional;
+
+@Service
+public class AppointmentServiceImpl implements AppointmentService {
+
+    private static final Logger logger = LoggerFactory.getLogger(AppointmentServiceImpl.class);
+
+    @Autowired
+    private AppointmentRepository appointmentRepository;
+
+    @Autowired
+    private ModelMapper modelMapper;
+
+    @Autowired
+    private KafkaTemplate<String, String> kafkaTemplate;
+
+    @Autowired
+    private RestTemplate restTemplate; // For calling Patient/Doctor services
+
+    private static final String PATIENT_SERVICE_URL = "http://localhost:8081/api/patients/{id}";
+    private static final String DOCTOR_SERVICE_URL = "http://localhost:8082/api/medical-records/patient/{patientId}"; // Placeholder
+
+    @Override
+    public AppointmentResponseDto createAppointment(AppointmentRequestDto requestDto) {
+        logger.info("Creating appointment for patient ID: {}", requestDto.getPatientId());
+
+        // Validate patient exists (call Patient Service)
+        restTemplate.getForObject(PATIENT_SERVICE_URL, String.class, requestDto.getPatientId());
+
+        // Validate doctor exists (simplified; adjust based on Doctor Service API)
+        // Note: This assumes a doctor ID validation; refine with actual endpoint
+        // restTemplate.getForObject(DOCTOR_SERVICE_URL, String.class, requestDto.getDoctorId());
+
+        Appointment appointment = modelMapper.map(requestDto, Appointment.class);
+        Appointment savedAppointment = appointmentRepository.save(appointment);
+        kafkaTemplate.send("appointment-topic", "Appointment created: ID=" + savedAppointment.getId());
+        return modelMapper.map(savedAppointment, AppointmentResponseDto.class);
+    }
+
+    @Override
+    public AppointmentResponseDto updateAppointment(Long id, AppointmentRequestDto requestDto) {
+        logger.info("Updating appointment ID: {}", id);
+        return appointmentRepository.findById(id)
+                .map(appointment -> {
+                    modelMapper.map(requestDto, appointment);
+                    Appointment updatedAppointment = appointmentRepository.save(appointment);
+                    kafkaTemplate.send("appointment-topic", "Appointment updated: ID=" + updatedAppointment.getId());
+                    return modelMapper.map(updatedAppointment, AppointmentResponseDto.class);
+                })
+                .orElseThrow(() -> new RuntimeException("Appointment not found with id: " + id));
+    }
+
+    @Override
+    public Optional<AppointmentResponseDto> getAppointment(Long id) {
+        return appointmentRepository.findById(id)
+                .map(appointment -> modelMapper.map(appointment, AppointmentResponseDto.class));
+    }
+
+    @Override
+    public Page<AppointmentResponseDto> getAllAppointments(Pageable pageable) {
+        return appointmentRepository.findAll(pageable)
+                .map(appointment -> modelMapper.map(appointment, AppointmentResponseDto.class));
+    }
+
+    @Override
+    public void deleteAppointment(Long id) {
+        logger.info("Deleting appointment ID: {}", id);
+        appointmentRepository.deleteById(id);
+        kafkaTemplate.send("appointment-topic", "Appointment deleted: ID=" + id);
+    }
+}
